@@ -1,81 +1,135 @@
 import React from "react";
 
-function formatCurrency(val){
-  try{
+function formatCurrency(val) {
+  try {
     const n = Number(val);
-    if (Number.isFinite(n)) return '₹' + n.toLocaleString();
-  }catch(e){}
+    if (Number.isFinite(n)) return "₹" + n.toLocaleString();
+  } catch (e) {}
   return val;
 }
 
-export default function PrettyResponse({ data }){
+export default function PrettyResponse({ data }) {
   if (!data) return null;
 
   const handleCopy = async () => {
-    try{
-      await navigator.clipboard.writeText(JSON.stringify(data, null, 2));
-      alert('Response copied to clipboard');
-    }catch(e){
-      console.warn(e);
-    }
+    await navigator.clipboard.writeText(JSON.stringify(data, null, 2));
+    alert("Response copied to clipboard");
   };
 
-  // If the backend returned a plain string or message
-  if (typeof data === 'string'){
+  // If backend returned plain text
+  if (typeof data === "string") {
     return (
       <div className="card output-box">
-        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-          <strong>Message</strong>
-          <button className="secondary-btn" onClick={handleCopy}>Copy</button>
-        </div>
-        <div style={{marginTop:10,whiteSpace:'pre-wrap'}}>{data}</div>
+        <strong>Message</strong>
+        <pre>{data}</pre>
       </div>
     );
   }
 
-  // Assume object
-  return (
-    <div className="card output-box">
-      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-        <strong>Server Response</strong>
-        <div style={{display:'flex',gap:8}}>
+  // -------------------------------------------------------
+  // 1 Handle NEW FILE UPLOAD RESPONSE
+  // -------------------------------------------------------
+  if (data.status === "ok" && Array.isArray(data.results)) {
+    return (
+      <div className="card output-box">
+        <div style={{ display: "flex", justifyContent: "space-between" }}>
+          <strong>Upload Results</strong>
           <button className="secondary-btn" onClick={handleCopy}>Copy JSON</button>
         </div>
-      </div>
 
-      <div style={{marginTop:12}}>
-        {data.error && (
-          <div style={{padding:10,background:'#fff1f2',borderRadius:8,color:'#b91c1c',marginBottom:8}}>
-            {data.error}
-          </div>
-        )}
+        {data.results.map((item, i) => {
+          const res = item.result;
 
-        {('predicted_value' in data) && (
-          <div className="key-val" style={{background:'#f8fafc',borderRadius:8}}>
-            <div className="label">Predicted Capital Expenditure</div>
-            <div className="value">{formatCurrency(data.predicted_value)}</div>
-          </div>
-        )}
+          return (
+            <div key={i} style={{ marginTop: 15, border: "1px solid #e5e7eb", padding: 12, borderRadius: 8 }}>
+              <h4 style={{ marginBottom: 8 }}>{item.filename}</h4>
 
-        {data.input_values && (
-          <div style={{marginTop:12}}>
-            <div style={{fontWeight:700,marginBottom:8}}>Values Retrieved from DB</div>
-            <div style={{borderRadius:8,overflow:'hidden',border:'1px solid #eef2ff'}}>
-              {Object.entries(data.input_values).map(([k,v])=> (
-                <div key={k} className="key-val">
-                  <div className="label">{k}</div>
-                  <div className="value">{typeof v === 'number' ? v.toLocaleString() : String(v)}</div>
+              <p><strong>Status:</strong> {res.status}</p>
+              <p><strong>Duplicate in DB:</strong> {res.db_duplicate ? "Yes" : "No"}</p>
+
+              {/* PDF Upload Block */}
+              {res.pdf_upload_result && (
+                <div style={{ marginTop: 10 }}>
+                  <strong>PDF Upload</strong>
+                  <div className="key-val">
+                    <div className="label">Uploaded</div>
+                    <div className="value">{String(res.pdf_upload_result.uploaded)}</div>
+                  </div>
+                  <div className="key-val">
+                    <div className="label">Storage Path</div>
+                    <div className="value">{res.pdf_upload_result.path}</div>
+                  </div>
+                  <div className="key-val">
+                    <div className="label">Public URL</div>
+                    <div className="value">
+                      <a href={res.pdf_upload_result.public_url} target="_blank" rel="noreferrer">
+                        {res.pdf_upload_result.public_url}
+                      </a>
+                    </div>
+                  </div>
                 </div>
-              ))}
-            </div>
-          </div>
-        )}
+              )}
 
-        {/* Fallback show full JSON for anything else */}
-        {!data.input_values && !('predicted_value' in data) && !data.error && (
-          <pre style={{marginTop:12,whiteSpace:'pre-wrap'}}>{JSON.stringify(data, null, 2)}</pre>
-        )}
+              {/* CSV Upload Block */}
+              {res.csv_result && (
+                <div style={{ marginTop: 10 }}>
+                  <strong>CSV Upload</strong>
+                  <div className="key-val">
+                    <div className="label">CSV File</div>
+                    <div className="value">{res.csv_result.csv}</div>
+                  </div>
+                  <div className="key-val">
+                    <div className="label">Row Count</div>
+                    <div className="value">{res.csv_result.row_count}</div>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
+    );
+  }
+
+  // -------------------------------------------------------
+  // 2Handle Prediction API (old output)
+  // ------------------------------------------------------- 
+  return (
+    <div className="card output-box">
+      <div style={{ display: "flex", justifyContent: "space-between" }}>
+        <strong>Server Response</strong>
+        <button className="secondary-btn" onClick={handleCopy}>Copy JSON</button>
+      </div>
+
+      {data.error && (
+        <div style={{ background: "#fee2e2", padding: 10, borderRadius: 6, marginTop: 10 }}>
+          {data.error}
+        </div>
+      )}
+
+      {data.predicted_total_capital_expenditure && (
+        <div className="key-val" style={{ marginTop: 10 }}>
+          <div className="label">Predicted Capital Expenditure</div>
+          <div className="value">{formatCurrency(data.predicted_total_capital_expenditure)}</div>
+        </div>
+      )}
+
+      {data.input_values && (
+        <div style={{ marginTop: 10 }}>
+          <strong>Values Retrieved from DB</strong>
+          {Object.entries(data.input_values).map(([k, v]) => (
+            <div key={k} className="key-val">
+              <div className="label">{k}</div>
+              <div className="value">{v}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Fallback raw JSON */}
+      <pre style={{ marginTop: 12, whiteSpace: "pre-wrap" }}>
+        {JSON.stringify(data, null, 2)}
+      </pre>
     </div>
   );
 }

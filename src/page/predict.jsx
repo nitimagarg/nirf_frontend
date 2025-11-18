@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useRef,useState } from "react";
+
 import Navbar from "../components/navbar.jsx";
 import PrettyResponse from "../components/PrettyResponse.jsx";
 import Chart from "chart.js/auto";
@@ -9,6 +10,31 @@ export default function Predict() {
   const [result, setResult] = useState(null);
   const [featureImp, setFeatureImp] = useState(null);
   const [loading, setLoading] = useState(false);
+  const canvasRef = useRef(null);
+  useEffect(() => {
+    if (!featureImp) return;
+
+    const labels = featureImp.feature_importance.map(item => item.feature);
+    const values = featureImp.feature_importance.map(item => item.importance);
+
+    const ctx = canvasRef.current.getContext("2d");
+
+    if (window.featureChart) {
+      window.featureChart.destroy();
+    }
+
+    window.featureChart = new Chart(ctx, {
+      type: "bar",
+      data: {
+        labels,
+        datasets: [{
+          label: "Feature Importance",
+          data: values
+        }]
+      }
+    });
+  }, [featureImp]);
+
 
   async function handlePredict(e) {
     e.preventDefault();
@@ -34,37 +60,9 @@ export default function Predict() {
       const fiRes = await fetch("http://localhost:8000/api/feature_imp");
       const fiData = await fiRes.json();
       setFeatureImp(fiData);
-
-      renderChart(fiData);
     }
 
     setLoading(false);
-  }
-
-  function renderChart(importance) {
-    if (!importance) return;
-
-    const labels = Object.keys(importance);
-    const values = Object.values(importance);
-
-    const ctx = document.getElementById("fiChart").getContext("2d");
-
-    if (window.featureChart) {
-      window.featureChart.destroy();
-    }
-
-    window.featureChart = new Chart(ctx, {
-      type: "bar",
-      data: {
-        labels,
-        datasets: [
-          {
-            label: "Feature Importance",
-            data: values
-          }
-        ]
-      }
-    });
   }
 
   return (
@@ -90,7 +88,7 @@ export default function Predict() {
             <button style={styles.btn}>Predict</button>
           </form>
 
-          {loading && <p>⏳ Running prediction...</p>}
+          {loading && <p> Running prediction...</p>}
 
           {result && (
             <PrettyResponse data={result} />
@@ -99,7 +97,7 @@ export default function Predict() {
           {featureImp && (
             <div style={styles.chartBox}>
               <h3>Feature Importance</h3>
-              <canvas id="fiChart" height="120"></canvas>
+              <canvas ref={canvasRef} height="120"></canvas>
             </div>
           )}
         </div>

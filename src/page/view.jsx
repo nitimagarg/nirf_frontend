@@ -97,6 +97,7 @@ const styles = {
     marginTop: "20px"
   },
   th: {
+    color: "#000000ff",
     textAlign: "left",
     padding: "12px",
     background: "#f1f5f9",
@@ -104,6 +105,7 @@ const styles = {
     borderBottom: "2px solid #e5e7eb"
   },
   td: {
+    color:" #000000ff",
     padding: "10px 12px",
     borderBottom: "1px solid #e5e7eb",
     fontSize: "15px"

@@ -1,26 +1,38 @@
-import { useEffect } from "react";
+// src/components/TableauEmbed.jsx
+import { useEffect, useState } from "react";
 
-export default function TableauEmbed({ src, width = "100%", height = "700px" }) {
+export default function TableauEmbed({ src, height = "600px" }) {
+  const [token, setToken] = useState(null);
+
   useEffect(() => {
-    // load tableau script only once
-    const scriptId = "tableau-api";
+    async function fetchToken() {
+      const res = await fetch("http://localhost:8000/api/session_token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_email: "bsaurabh719@gmail.com"
+        })
+      });
 
-    if (!document.getElementById(scriptId)) {
-      const script = document.createElement("script");
-      script.src = "https://prod-in-a.online.tableau.com/javascripts/api/tableau.embedding.3.latest.min.js";
-      script.id = scriptId;
-      script.type = "module";
-      document.body.appendChild(script);
+      const data = await res.json();
+      setToken(data.token);
     }
+
+    fetchToken();
   }, []);
 
+  if (!token) return <div>Loading Tableau Dashboard...</div>;
+
   return (
-    <tableau-viz
-      src={src}
-      width={width}
-      height={height}
-      hide-tabs="true"
-      toolbar="bottom"
-    ></tableau-viz>
+    <div className="card" style={{ padding: 12 }}>
+      <tableau-viz
+        src={src}
+        token={token}
+        width="100%"
+        height={height}
+        hide-tabs
+        toolbar="bottom"
+      />
+    </div>
   );
 }
